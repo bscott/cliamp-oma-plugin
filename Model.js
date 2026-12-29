@@ -4,9 +4,8 @@
 
 // Parses the raw stdout of `cliamp status --json`. Returns an object with
 // `ok: false` when the output is unusable, otherwise `ok: true` plus the
-// normalized playback fields. cliamp reports `total` as the playlist track
-// count and `index` as the zero-based position within it; `duration` is the
-// track length in seconds and is absent for live streams.
+// normalized playback fields. CLIAMP 2 returns a flat response with ok:true.
+// CLIAMP 3 prints the state directly, grouped by player, queue and settings.
 function parseStatus(raw) {
   var text = String(raw || "").trim()
   if (text === "") return { ok: false, error: "empty status output" }
@@ -18,27 +17,44 @@ function parseStatus(raw) {
     return { ok: false, error: "unparseable status output: " + e }
   }
 
-  if (!data || data.ok !== true) {
+  var v3 = data && data.player && typeof data.player.state === "string" && data.player.state !== ""
+  var success = data && (data.ok === undefined ? v3 : data.ok === true)
+  if (!success || data.error) {
     return { ok: false, error: data && data.error ? String(data.error) : "cliamp reported an error" }
   }
 
+  var player = v3 ? data.player : data
+  var queue = v3 ? (data.queue || {}) : data
+  var settings = v3 ? (data.settings || {}) : data
+  var total = v3 ? queue.length : queue.total
+  var playlist = v3 ? queue.source : queue.playlist
+
+  // queue.current can differ from the playing track or remain set after stop.
   var track = data.track || {}
+  var duration = isFinite(player.duration) ? Number(player.duration) : 0
+  var isStream = track.stream === true
+  if (v3) {
+    // The widget uses isStream for LIVE. Remote songs can also have stream:true.
+    if (!track.live && duration <= 0 && isFinite(track.duration)) duration = Number(track.duration)
+    isStream = track.live === true || (isStream && duration <= 0)
+  }
+
   return {
     ok: true,
-    playbackState: String(data.state || "stopped"),
+    playbackState: String(player.state || "stopped"),
     title: String(track.title || ""),
     artist: String(track.artist || ""),
     album: String(track.album || ""),
     path: String(track.path || ""),
-    isStream: track.stream === true,
-    position: isFinite(data.position) ? Number(data.position) : 0,
-    duration: isFinite(data.duration) ? Number(data.duration) : 0,
-    trackIndex: isFinite(data.index) ? Number(data.index) : -1,
-    trackTotal: isFinite(data.total) ? Number(data.total) : 0,
-    playlist: String(data.playlist || ""),
-    volumeDb: isFinite(data.volume) ? Number(data.volume) : 0,
-    shuffle: data.shuffle === true,
-    repeat: String(data.repeat || "")
+    isStream: isStream,
+    position: isFinite(player.position) ? Number(player.position) : 0,
+    duration: duration,
+    trackIndex: isFinite(queue.index) ? Number(queue.index) : -1,
+    trackTotal: isFinite(total) ? Number(total) : 0,
+    playlist: String(playlist || ""),
+    volumeDb: isFinite(settings.volume) ? Number(settings.volume) : 0,
+    shuffle: queue.shuffle === true,
+    repeat: String(queue.repeat || "")
   }
 }
 
