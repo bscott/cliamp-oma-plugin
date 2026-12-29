@@ -12,7 +12,7 @@ TestCase {
     var track = { title: "Song", artist: "Artist", album: "Album", path: "song.ogg" }
     var legacy = parse({
       ok: true, state: "playing", position: 12.5, duration: 180.25, track: track,
-      index: 0, total: 4, playlist: "Mix", shuffle: true, repeat: "all", volume: -6
+      index: 0, total: 4, playlist: "Mix", shuffle: true, repeat: "All", volume: -6
     })
     var current = parse({
       player: { state: "playing", position: 12.5, duration: 180.25 },
@@ -42,15 +42,32 @@ TestCase {
   }
 
   function test_durationFromTrack() {
+    var legacy = parse({
+      ok: true, state: "playing", track: { stream: true, duration_secs: 123 }
+    })
     var status = parse({
       player: { state: "playing", duration: 0 },
       track: { stream: true, duration: 123 }
     })
     compare(status.duration, 123)
     verify(!status.isStream)
+    compare(legacy, status)
+  }
+
+  function test_legacyRemoteTrackWithDuration() {
+    var status = parse({
+      ok: true, state: "paused", duration: 123.5,
+      track: { stream: true, duration_secs: 123 }
+    })
+    compare(status.duration, 123.5)
+    verify(!status.isStream)
   }
 
   function test_liveStream() {
+    var legacy = parse({
+      ok: true, state: "playing",
+      track: { title: "Radio", stream: true, realtime: true, duration_secs: 123 }
+    })
     var status = parse({
       player: { state: "playing", duration: 0 },
       track: { title: "Radio", stream: true, live: true, duration: 123 }
@@ -58,6 +75,7 @@ TestCase {
     verify(status.ok)
     verify(status.isStream)
     compare(status.duration, 0)
+    compare(legacy, status)
   }
 
   function test_stoppedWithQueue() {

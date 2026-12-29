@@ -31,13 +31,10 @@ function parseStatus(raw) {
 
   // queue.current can differ from the playing track or remain set after stop.
   var track = data.track || {}
+  var live = v3 ? track.live === true : track.realtime === true
+  var trackDuration = v3 ? track.duration : track.duration_secs
   var duration = isFinite(player.duration) ? Number(player.duration) : 0
-  var isStream = track.stream === true
-  if (v3) {
-    // The widget uses isStream for LIVE. Remote songs can also have stream:true.
-    if (!track.live && duration <= 0 && isFinite(track.duration)) duration = Number(track.duration)
-    isStream = track.live === true || (isStream && duration <= 0)
-  }
+  if (!live && duration <= 0 && isFinite(trackDuration) && trackDuration > 0) duration = Number(trackDuration)
 
   return {
     ok: true,
@@ -46,7 +43,8 @@ function parseStatus(raw) {
     artist: String(track.artist || ""),
     album: String(track.album || ""),
     path: String(track.path || ""),
-    isStream: isStream,
+    // Both versions also set stream:true on finite songs from remote libraries.
+    isStream: live || (track.stream === true && duration <= 0),
     position: isFinite(player.position) ? Number(player.position) : 0,
     duration: duration,
     trackIndex: isFinite(queue.index) ? Number(queue.index) : -1,
@@ -54,7 +52,7 @@ function parseStatus(raw) {
     playlist: String(playlist || ""),
     volumeDb: isFinite(settings.volume) ? Number(settings.volume) : 0,
     shuffle: queue.shuffle === true,
-    repeat: String(queue.repeat || "")
+    repeat: String(queue.repeat || "").toLowerCase()
   }
 }
 
