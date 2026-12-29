@@ -48,7 +48,8 @@ persistent defaults live in the widget settings.
 
 - Omarchy with the plugin-capable shell (`omarchy plugin` available).
 - [`cliamp`](https://github.com/bjarneo/cliamp) on your `PATH`. The widget talks to the running
-  instance through cliamp's own remote-control CLI, so no MPRIS proxy is needed.
+  instance through cliamp's own remote-control CLI, so no MPRIS proxy is needed. It detects
+  the CLIAMP 2 and 3 status formats automatically. Tested with 2.5.0 and 3.1.0.
 - Spotify and YouTube support needs nothing extra — those sources are detected through the
   MPRIS players the apps already register.
 
